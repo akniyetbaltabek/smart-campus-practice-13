@@ -1,0 +1,244 @@
+[
+    {
+        "id": "bce3fc8fdac34b09",
+        "type": "tab",
+        "label": "Поток 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "cc352b413260702b",
+        "type": "ui-form",
+        "z": "bce3fc8fdac34b09",
+        "name": "Availability form",
+        "group": "173ab93f5f7451d1",
+        "label": "Check room availability",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "options": [
+            {
+                "label": "Room",
+                "key": "room",
+                "type": "dropdown",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Start time (HH:MM)",
+                "key": "start",
+                "type": "text",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Duration in minutes",
+                "key": "duration",
+                "type": "number",
+                "required": true,
+                "rows": null
+            },
+            {
+                "label": "Current time (HH:MM)",
+                "key": "clock",
+                "type": "text",
+                "required": true,
+                "rows": null
+            }
+        ],
+        "formValue": {
+            "room": "",
+            "start": "",
+            "duration": "",
+            "clock": ""
+        },
+        "payload": "",
+        "submit": "submit",
+        "cancel": "clear",
+        "resetOnSubmit": true,
+        "topic": "topic",
+        "topicType": "msg",
+        "splitLayout": "",
+        "className": "",
+        "passthru": false,
+        "dropdownOptions": [
+            {
+                "dropdown": "room",
+                "value": "A101",
+                "label": "Lecture Hall A"
+            },
+            {
+                "dropdown": "room",
+                "value": "B202",
+                "label": "Seminar Room B"
+            },
+            {
+                "dropdown": "room",
+                "value": "C303",
+                "label": "Computer Lab C (blocked)"
+            },
+            {
+                "dropdown": "room",
+                "value": "D404",
+                "label": "Study Lounge D"
+            },
+            {
+                "dropdown": "room",
+                "value": "E505",
+                "label": "Auditorium E"
+            }
+        ],
+        "x": 460,
+        "y": 220,
+        "wires": [
+            [
+                "c1e5ab53ac87f237"
+            ]
+        ]
+    },
+    {
+        "id": "c1e5ab53ac87f237",
+        "type": "function",
+        "z": "bce3fc8fdac34b09",
+        "name": "Check availability",
+        "func": "const { room, start, duration, clock } = msg.payload;\n\nconst bookings = {\n    A101: [[540, 600], [780, 840]],\n    B202: [[600, 660]],\n    C303: [],\n    D404: [[720, 780]],\n    E505: [[900, 960]]\n};\n\nfunction minutes(time) {\n    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return NaN;\n    const [hours, mins] = time.split(\":\").map(Number);\n    return hours * 60 + mins;\n}\n\nfunction result(available, code, message) {\n    msg.available = available;\n    msg.reasonCode = code;\n    msg.payload = (available ? \"Available — \" : \"Unavailable — \") + message;\n    return msg;\n}\n\nconst from = minutes(start);\nconst now = minutes(clock);\nconst length = Number(duration);\nconst end = from + length;\n\nif (!Object.hasOwn(bookings, room))\n    return result(false, \"invalid_room\", \"Select a valid room.\");\n\nif (!Number.isFinite(from) || !Number.isFinite(now))\n    return result(false, \"invalid_interval\", \"Enter time as HH:MM.\");\n\nif (!Number.isInteger(length) || length <= 0)\n    return result(false, \"invalid_interval\", \"Duration must be a positive whole number.\");\n\nif (length > 120)\n    return result(false, \"too_long\", \"Bookings cannot exceed 120 minutes.\");\n\nif (end > 1440)\n    return result(false, \"invalid_interval\", \"The interval must end by midnight.\");\n\nif (from <= now)\n    return result(false, \"past_time\", \"Start time must be after the current time.\");\n\nif (room === \"C303\")\n    return result(false, \"blocked\", \"This room is currently blocked.\");\n\nif (bookings[room].some(([a, b]) => from < b && end > a))\n    return result(false, \"overlaps\", \"The requested interval overlaps with an existing booking.\");\n\nreturn result(true, \"available\", \"The room is free for the requested interval.\");",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 220,
+        "wires": [
+            [
+                "076bc155486b3fa6"
+            ]
+        ]
+    },
+    {
+        "id": "076bc155486b3fa6",
+        "type": "ui-text",
+        "z": "bce3fc8fdac34b09",
+        "group": "173ab93f5f7451d1",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "name": "Result",
+        "label": "text",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 890,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "173ab93f5f7451d1",
+        "type": "ui-group",
+        "name": "Group 1",
+        "page": "d2e14568e020ef2e",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "d2e14568e020ef2e",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "dd783b334c4e2820",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "1d67fb4c446fd723",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "dd783b334c4e2820",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "1d67fb4c446fd723",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "6685938e90278634",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.37.0"
+        }
+    }
+]
